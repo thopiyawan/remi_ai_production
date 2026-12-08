@@ -4701,7 +4701,7 @@ private function analyzeImageWithGemini($imageBinary)
         'generationConfig' => [
             'responseMimeType' => 'application/json',
             'temperature' => 0.2,
-            'maxOutputTokens' => 1200,
+            'maxOutputTokens' => 2048,
         ],
     ];
 
@@ -4724,9 +4724,9 @@ private function analyzeImageWithGemini($imageBinary)
             return "ขออภัย ระบบประมวลผลข้อมูลผิดพลาด";
         }
 
-        //return $this->formatLineResponse($resultJson);
+        return $this->formatLineResponse($resultJson);
         
-        return $this->buildFlexMessage($resultJson);
+        //return $this->buildFlexMessage($resultJson);
         
         
     }
