@@ -4698,11 +4698,11 @@ private function analyzeImageWithGemini($imageBinary)
                       ]
                   ],
          
-        // 'generationConfig' => [
-        //     'responseMimeType' => 'application/json',
-        //     'temperature' => 0.2,
-        //     'maxOutputTokens' => 2048,
-        // ],
+            'generationConfig' => [
+            'responseMimeType' => 'application/json',
+            'temperature' => 0.2,
+            'maxOutputTokens' => 4096,
+        ],
     ];
 
         // 4. ส่ง Request ด้วย Bearer Token
