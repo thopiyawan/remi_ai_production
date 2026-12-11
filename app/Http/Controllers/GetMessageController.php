@@ -4684,20 +4684,20 @@ private function analyzeImageWithGemini($imageBinary)
                       "protein": 0,
                       "fat": 0,
                       "fiber": 0,
-                      "portion_estimation": 0
+                      "portion_estimation": 0 (g)
                     },
                     "analysis": {
                       "gl_level": "low|medium|high",
                       "risk_level": "low|medium|high",
                       "message": ""
                     },
+                    "confidence":"",
                     "recommendations": []
                   }
                   '
                           ]
                       ]
                   ],
-         
             'generationConfig' => [
             'responseMimeType' => 'application/json',
             'temperature' => 0.2,
@@ -4724,9 +4724,9 @@ private function analyzeImageWithGemini($imageBinary)
             return "ขออภัย ระบบประมวลผลข้อมูลผิดพลาด";
         }
 
-        //return $this->formatLineResponse($resultJson);
+        return $this->formatLineResponse($resultJson);
         
-        return $this->buildFlexMessage($resultJson);
+        //return $this->buildFlexMessage($resultJson);
         
         
     }
