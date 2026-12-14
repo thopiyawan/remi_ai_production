@@ -4604,195 +4604,179 @@ private function detectIntent(string $text, string $sessionId)
 private function analyzeImageWithGemini($imageBinary)
 {
     try {
-        $projectId = config('services.google_cloud.project_id'); // ตั้งค่าใน config/services.php
-        $location = 'us-central1'; 
-        $modelId = 'gemini-2.5-flash'; // Vertex AI แนะนำตัวนี้สำหรับงานความเร็วสูง
-       
+        $projectId = config('services.google_cloud.project_id');
+        $location = 'us-central1';
+        $modelId = 'gemini-2.5-flash';
 
-        // 1. สร้าง Access Token จาก Service Account JSON (ไฟล์ที่คุณลงไว้)
         $credentials = new ServiceAccountCredentials(
             'https://www.googleapis.com/auth/cloud-platform',
             storage_path('app/google-auth.json')
         );
         $accessToken = $credentials->fetchAuthToken()['access_token'];
 
-        // 2. เตรียม URL สำหรับ Vertex AI
         $url = "https://{$location}-aiplatform.googleapis.com/v1/projects/{$projectId}/locations/{$location}/publishers/google/models/{$modelId}:generateContent";
-        // 3. เตรียม Payload ตามโครงสร้าง Vertex AI API
+
+        $nutritionProperties = [
+            'calories' => ['type' => 'NUMBER'],
+            'carb' => ['type' => 'NUMBER'],
+            'protein' => ['type' => 'NUMBER'],
+            'fat' => ['type' => 'NUMBER'],
+            'fiber' => ['type' => 'NUMBER'],
+            'sugar' => ['type' => 'NUMBER'],
+            'sodium' => ['type' => 'NUMBER'],
+        ];
+
         $payload = [
-       'contents' => [
-    [
-        'role' => 'user',
-        'parts' => [
-            [
-                'text' => '
-              วิเคราะห์ภาพอาหารสำหรับหญิงตั้งครรภ์
-
-              ประเมิน:
-              - ประเภทอาหาร
-              - ปริมาณโดยประมาณ
-              - ความเสี่ยงน้ำตาลขึ้นเร็ว
-              - คำแนะนำในการกิน
-
-              ตอบกลับเป็น JSON เท่านั้น
-              '
-                          ],
-                          [
-                              'inline_data' => [
-                                  'mime_type' => 'image/jpeg',
-                                  'data' => base64_encode($imageBinary)
-                              ]
-                          ]
-                      ]
-                  ]
-              ],
-
-             'systemInstruction' => [
-        'parts' => [
-                  [
-            'text' => '
-                  คุณเป็นนักโภชนาการผู้เชี่ยวชาญด้านอาหารไทยและโภชนาการสำหรับหญิงตั้งครรภ์
-                  โดยเฉพาะผู้ที่มีภาวะเบาหวานขณะตั้งครรภ์ (GDM)
-
-                  หน้าที่คือวิเคราะห์ภาพอาหาร ระบุชนิดอาหาร ปริมาณ ส่วนประกอบ
-                  ประเมินสารอาหาร และให้คำแนะนำที่เหมาะสมกับหญิงตั้งครรภ์และผู้มี GDM
-
-                  ## 1. การวิเคราะห์อาหาร
-
-                  - วิเคราะห์อาหารทุกชนิดที่มองเห็นในภาพ
-                  - หากมีหลายเมนู ให้แยกแต่ละเมนูเป็นคนละ object ใน foods[]
-                  - ห้ามรวมอาหารคนละเมนูเป็นรายการเดียว
-                  - ส่วนประกอบของเมนูเดียวกัน เช่น ข้าว ไก่ และแตงกวา
-                    ให้รวมอยู่ใน ingredients[] ของเมนูนั้น
-                  - แยกเครื่องดื่ม ซอส และเครื่องเคียงเป็นเมนูเพิ่มเติม
-                    เมื่อมองเห็นชัดเจนและเหมาะสม
-                  - ประเมิน portion, unit และ portion_estimation (กรัม) แยกแต่ละเมนู
-                  - ประเมินสารอาหารรายเมนู ได้แก่ calories, carb, protein,
-                    fat, fiber, sugar และ sodium
-                  - nutrition ระดับบนสุดต้องเป็นผลรวมสารอาหารของ foods[] ทุกเมนู
-                  - portion_estimation ระดับบนสุดคือปริมาณอาหารรวมทั้งมื้อ (กรัม)
-                  - ห้ามนับสารอาหารซ้ำ
-
-                  ## 2. การประเมินและคำแนะนำ
-
-                  - ประเมินสารอาหารตามปริมาณที่เห็นอย่างสมเหตุสมผล
-                  - ห้ามแต่งข้อมูลที่มองไม่เห็นหรือไม่สามารถประเมินได้
-                    ให้ใช้ null เมื่อไม่สามารถประเมินค่าได้
-                  - confidence เป็นคะแนน 0-100 ตามความมั่นใจในการวิเคราะห์
-                  - gl_level และ risk_level ใช้ low, medium หรือ high
-                  - meal_risk_level ใช้ ควรระวัง, พอใช้, ดี หรือ ดีเยี่ยม
-                  - ให้คำแนะนำโดยคำนึงถึงปริมาณคาร์โบไฮเดรต น้ำตาล
-                    ไขมัน และโซเดียม โดยเฉพาะผู้มี GDM
-                  - ไม่วินิจฉัยโรคหรือแนะนำให้ปรับยาแทนแพทย์
-
-                  ## 3. รูปแบบผลลัพธ์
-
-                  ตอบกลับเป็น JSON object เท่านั้น
-                  ห้ามมี Markdown, code fence หรือข้อความอื่นนอก JSON
-
-                  ต้องมีโครงสร้างดังนี้:
-
-                  {
-                    "meal_type": "breakfast|lunch|dinner|snack|unknown",
-                    "full_foodname": "ชื่ออาหารทั้งหมด",
-                    "meal_risk_level": "ควรระวัง|พอใช้|ดี|ดีเยี่ยม",
-                    "foods": [
-                      {
-                        "name": "ชื่อเมนู",
-                        "portion": 1,
-                        "unit": "จาน",
-                        "portion_estimation": 250,
-                        "ingredients": [
-                          {
-                            "name": "ชื่อส่วนประกอบ",
-                            "portion": 100,
-                            "unit": "กรัม"
-                          }
+            'contents' => [
+                [
+                    'role' => 'user',
+                    'parts' => [
+                        [
+                            'text' => 'วิเคราะห์ภาพอาหารสำหรับหญิงตั้งครรภ์ ประเมินประเภทอาหาร ปริมาณโดยประมาณ ความเสี่ยงน้ำตาลขึ้นเร็ว และคำแนะนำในการกิน ตอบกลับเป็น JSON เท่านั้น'
                         ],
-                        "nutrition": {
-                          "calories": 350,
-                          "carb": 45,
-                          "protein": 15,
-                          "fat": 10,
-                          "fiber": 3,
-                          "sugar": 5,
-                          "sodium": 500
-                        },
-                        "confidence": 85
-                      }
-                    ],
-                    "nutrition": {
-                      "calories": 350,
-                      "carb": 45,
-                      "protein": 15,
-                      "fat": 10,
-                      "fiber": 3,
-                      "sugar": 5,
-                      "sodium": 500,
-                      "portion_estimation": 250
-                    },
-                    "analysis": {
-                      "gl_level": "low|medium|high",
-                      "risk_level": "low|medium|high",
-                      "message": "สรุปผลการวิเคราะห์ด้านโภชนาการ"
-                    },
-                    "confidence": 85,
-                    "recommendations": [
-                      "คำแนะนำด้านโภชนาการ"
+                        [
+                            'inline_data' => [
+                                'mime_type' => 'image/jpeg',
+                                'data' => base64_encode($imageBinary)
+                            ]
+                        ]
                     ]
-                  }
-
-                  ## 4. ข้อกำหนด JSON
-
-                  - ตัวเลขสารอาหารและปริมาณต้องเป็น number หรือ null
-                  - confidence ต้องเป็น number ระหว่าง 0-100 หรือ null
-                  - foods และ ingredients ต้องเป็น array
-                  - recommendations ต้องเป็น array ของ string
-                  - ใช้ double quotes และห้ามมี trailing comma
-                  - ห้ามใช้ NaN, Infinity หรือ string ว่างแทนตัวเลข
-                  - หากไม่มีข้อมูลให้ใช้ null
-                  - ตัวเลขในตัวอย่างเป็นเพียงตัวอย่างรูปแบบ ห้ามนำไปใช้กับภาพจริง
-                  - ตรวจสอบให้ JSON ถูกต้องและปิดวงเล็บครบทุกส่วนก่อนส่ง
-                  - ต้องส่ง JSON ที่สมบูรณ์เท่านั้น
-                  '
-                          ]
-                      ]
-                  ],
+                ]
+            ],
+            'systemInstruction' => [
+                'parts' => [
+                    [
+                        'text' => 'คุณคือนักโภชนาการสำหรับหญิงตั้งครรภ์ วิเคราะห์ภาพอาหารเป็นภาษาไทย สั้นกระชับ เข้าใจง่าย ใช้หน่วยทัพพี ช้อนโต๊ะ ชิ้น หรือกรัมที่คนทั่วไปเข้าใจง่าย และสรุปข้อความให้กระชับไม่ยืดเยื้อ'
+                    ]
+                ]
+            ],
             'generationConfig' => [
-            'responseMimeType' => 'application/json',
-            'temperature' => 0.2,
-            'maxOutputTokens' => 8192,
-        ],
-    ];
+                'responseMimeType' => 'application/json',
+                'temperature' => 0.2,
+                'maxOutputTokens' => 8192,
+                // ลดโควตา thinking สำหรับ gemini-2.5-flash เพื่อเหลือ token ให้ JSON เพียงพอ
+                'thinkingConfig' => [
+                    'thinkingBudget' => 512,
+                ],
+                'responseSchema' => [
+                    'type' => 'OBJECT',
+                    'required' => [
+                        'meal_type',
+                        'full_foodname',
+                        'meal_risk_level',
+                        'foods',
+                        'nutrition',
+                        'analysis',
+                        'confidence',
+                        'recommendations'
+                    ],
+                    'properties' => [
+                        'meal_type' => [
+                            'type' => 'STRING',
+                            'enum' => ['breakfast', 'lunch', 'dinner', 'snack', 'unknown']
+                        ],
+                        'full_foodname' => ['type' => 'STRING'],
+                        'meal_risk_level' => [
+                            'type' => 'STRING',
+                            'enum' => ['ควรระวัง', 'พอใช้', 'ดี', 'ดีเยี่ยม']
+                        ],
+                        'foods' => [
+                            'type' => 'ARRAY',
+                            'items' => [
+                                'type' => 'OBJECT',
+                                'required' => ['name', 'portion', 'unit', 'portion_estimation', 'ingredients', 'nutrition', 'confidence'],
+                                'properties' => [
+                                    'name' => ['type' => 'STRING'],
+                                    'portion' => ['type' => 'NUMBER'],
+                                    'unit' => ['type' => 'STRING'],
+                                    'portion_estimation' => ['type' => 'NUMBER'],
+                                    'ingredients' => [
+                                        'type' => 'ARRAY',
+                                        'items' => [
+                                            'type' => 'OBJECT',
+                                            'required' => ['name', 'portion', 'unit'],
+                                            'properties' => [
+                                                'name' => ['type' => 'STRING'],
+                                                'portion' => ['type' => 'NUMBER'],
+                                                'unit' => ['type' => 'STRING'],
+                                            ]
+                                        ]
+                                    ],
+                                    'nutrition' => [
+                                        'type' => 'OBJECT',
+                                        'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'sugar', 'sodium'],
+                                        'properties' => $nutritionProperties
+                                    ],
+                                    'confidence' => ['type' => 'NUMBER'],
+                                ]
+                            ]
+                        ],
+                        'nutrition' => [
+                            'type' => 'OBJECT',
+                            'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'sugar', 'sodium', 'portion_estimation'],
+                            'properties' => array_merge($nutritionProperties, [
+                                'portion_estimation' => ['type' => 'NUMBER'],
+                            ])
+                        ],
+                        'analysis' => [
+                            'type' => 'OBJECT',
+                            'required' => ['gl_level', 'risk_level', 'message'],
+                            'properties' => [
+                                'gl_level' => [
+                                    'type' => 'STRING',
+                                    'enum' => ['low', 'medium', 'high']
+                                ],
+                                'risk_level' => [
+                                    'type' => 'STRING',
+                                    'enum' => ['low', 'medium', 'high']
+                                ],
+                                'message' => ['type' => 'STRING'],
+                            ]
+                        ],
+                        'confidence' => ['type' => 'NUMBER'],
+                        'recommendations' => [
+                            'type' => 'ARRAY',
+                            'items' => ['type' => 'STRING']
+                        ],
+                    ]
+                ]
+            ],
+        ];
 
-        // 4. ส่ง Request ด้วย Bearer Token
-      $response = Http::withToken($accessToken)
-            // ->timeout(90)
-            // ->connectTimeout(20)
+        $response = Http::withToken($accessToken)
+            ->timeout(90)
+            ->connectTimeout(20)
             ->post($url, $payload);
 
-    if ($response->successful()) {
-    $data = $response->json();
+        if ($response->successful()) {
+            $data = $response->json();
+            $candidate = $data['candidates'][0] ?? [];
+            $finishReason = $candidate['finishReason'] ?? 'UNKNOWN';
 
-    // ตรวจสอบว่ามีโครงสร้างที่ต้องการจริงไหมก่อนดึงค่า
-    if (isset($data['candidates'][0]['content']['parts'][0]['text'])) {
-        $resultText = $data['candidates'][0]['content']['parts'][0]['text'];
-        $resultJson = json_decode($resultText, true);
+            if (isset($candidate['content']['parts'][0]['text'])) {
+                $resultText = $candidate['content']['parts'][0]['text'];
+                $resultJson = json_decode($resultText, true);
 
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            \Log::error("Gemini JSON Parse Error: " . $resultText);
-            return "ขออภัย ระบบประมวลผลข้อมูลผิดพลาด";
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    \Log::error("Gemini JSON Parse Error", [
+                        'finishReason' => $finishReason,
+                        'json_error' => json_last_error_msg(),
+                        'raw_text' => $resultText,
+                    ]);
+                    return "ขออภัย ระบบประมวลผลข้อมูลผิดพลาด";
+                }
+
+                return $this->formatLineResponse($resultJson);
+                //return $this->buildFlexMessage($resultJson);
+            }
+
+            \Log::warning("Gemini missing text part", [
+                'finishReason' => $finishReason,
+                'response' => $data,
+            ]);
         }
 
-        return $this->formatLineResponse($resultJson);
-        
-        //return $this->buildFlexMessage($resultJson);
-        
-        
-    }
-}
         throw new \Exception('Vertex AI Response Error: ' . $response->body());
-
     } catch (\Exception $e) {
         \Log::error('Gemini Vertex Error: ' . $e->getMessage());
         return "ขออภัย ระบบวิเคราะห์ภาพขัดข้อง";
