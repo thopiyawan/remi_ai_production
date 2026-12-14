@@ -4652,7 +4652,11 @@ private function analyzeImageWithGemini($imageBinary)
                   [
             'text' => '
                   คุณคือนักโภชนาการสำหรับหญิงตั้งครรภ์
-                  วิเคราะห์ภาพอาหารและตอบกลับเป็น JSON เท่านั้น analysis และ recommendations ห้ามตอบยาวเกิน 500 ตัวอักษร ขอสั้นกระชับเข้าใจง่าย ขอเป็นหน่วยทัพพี ช้อนโต๊ะ ชิ้น ที่คนอ่านเข้าใจง่ายๆ
+                 portion_estimation ระบุน้ำหนักเป็นกรัม (g)
+                 portion ระบุจำนวน และ unit ใช้หน่วยที่เข้าใจง่าย
+                 nutrition รายเมนูเป็นค่าเฉพาะเมนู และระดับมื้อเป็นผลรวมทุกเมนู
+                 confidence เป็นตัวเลข 0–100
+                 โภชนาการต้องสัมพันธ์กับปริมาณอาหารที่ประเมิน
                   ห้ามใช้ markdown
                   ห้ามใส่ ```json
                   ประเมิน:
@@ -4678,13 +4682,15 @@ private function analyzeImageWithGemini($imageBinary)
                         ]
                       }
                     ],
-                    "nutrition": {
-                      "calories": 0,
-                      "carb": 0,
-                      "protein": 0,
-                      "fat": 0,
-                      "fiber": 0,
-                      "portion_estimation": 0 (g)
+                  "nutrition": {
+                      "calories": "",
+                      "carb": "",
+                      "protein": "",
+                      "fat": "",
+                      "fiber": "",
+                      "sugar": "",
+                      "sodium": "",
+                      "portion_estimation": "" 
                     },
                     "analysis": {
                       "gl_level": "low|medium|high",
@@ -4701,7 +4707,7 @@ private function analyzeImageWithGemini($imageBinary)
             'generationConfig' => [
             'responseMimeType' => 'application/json',
             'temperature' => 0.2,
-            'maxOutputTokens' => 4096,
+            'maxOutputTokens' => 8192,
         ],
     ];
 

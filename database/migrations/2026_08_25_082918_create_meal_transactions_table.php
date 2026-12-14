@@ -11,8 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+     
         Schema::create('meal_transactions', function (Blueprint $table) {
             $table->id();
+
+            // ข้อมูลเจ้าของมื้ออาหาร
             $table->string('user_id', 255);
 
             $table->foreign('user_id')
@@ -20,36 +23,22 @@ return new class extends Migration
                 ->on('users_register')
                 ->restrictOnDelete();
 
-            // breakfast, lunch, dinner, snack
+            // ข้อมูลมื้ออาหาร
             $table->string('meal_type', 30);
-
             $table->date('meal_date');
             $table->time('meal_time')->nullable();
-
-            // ภาพอาหารต้นฉบับ
             $table->text('image_url')->nullable();
 
-            /*
-             * AI Status
-             * pending
-             * processing
-             * completed
-             * failed
-             */
-            $table->string('ai_status', 30)
-                ->default('pending');
+            // สถานะ AI และการตรวจสอบ
+            $table->string('ai_status', 30)->default('pending');
+            $table->string('review_status', 30)->default('pending');
 
-            /*
-             * Review Status
-             * pending
-             * reviewing
-             * reviewed
-             * rejected
-             */
-            $table->string('review_status', 30)
-                ->default('pending');
+            // ข้อมูลอาหารจาก AI
+            $table->text('full_foodname')->nullable();
+            $table->string('meal_risk_level', 30)->nullable();
+            $table->decimal('portion_estimation', 10, 2)->nullable();
 
-            // ค่ารวมปัจจุบันของทั้งมื้อ
+            // สารอาหารรวมทั้งมื้อ
             $table->decimal('total_calorie', 10, 2)->default(0);
             $table->decimal('total_carbohydrate', 10, 2)->default(0);
             $table->decimal('total_protein', 10, 2)->default(0);
@@ -58,15 +47,29 @@ return new class extends Migration
             $table->decimal('total_sugar', 10, 2)->default(0);
             $table->decimal('total_sodium', 10, 2)->default(0);
 
-            // ผลวิเคราะห์ภาพรวมของมื้อ
+            // ผลการประเมิน
+            $table->string('gl_level', 20)->nullable();
             $table->string('gdm_risk', 30)->nullable();
+            $table->text('analysis_message')->nullable();
             $table->text('recommendation')->nullable();
 
-            // ใช้บ่อยในหน้า History / Dashboard
+            // ความมั่นใจของ AI (0-100)
+            $table->decimal('confidence', 5, 2)->nullable();
+
+            // คำแนะนำจาก AI หลายรายการ
+            $table->json('recommendations')->nullable();
+
+            // เก็บ Raw JSON ที่ได้รับจาก Gemini
+            $table->longText('ai_raw_response')->nullable();
+            $table->string('ai_model', 100)->nullable();
+
+            $table->timestamps();
+            $table->softDeletes();
+
+            // Index
             $table->index(['user_id', 'meal_date']);
             $table->index('ai_status');
             $table->index('review_status');
-            $table->timestamps();
         });
     }
 

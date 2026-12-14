@@ -16,37 +16,26 @@ return new class extends Migration
         //     $table->timestamps();
         // });
 
-         Schema::create('meal_items', function (Blueprint $table) {
+        Schema::create('meal_items', function (Blueprint $table) {
             $table->id();
 
+            // เชื่อมกับมื้ออาหาร
             $table->foreignId('meal_transaction_id')
                 ->constrained('meal_transactions')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
 
-            /*
-             * ถ้ามี foods table อยู่แล้ว ให้ใช้ส่วนนี้
-             * AI บางครั้งอาจวิเคราะห์อาหารที่ยังไม่มีใน master
-             * จึงอนุญาต NULL
-             */
-            // $table->foreignId('food_id')
-            //     ->nullable()
-            //     ->constrained('foods')
-            //     ->nullOnDelete();
-
-            // ชื่ออาหาร ณ ตอนที่บันทึก
-            // เก็บแยกไว้แม้มี food_id เพื่อเป็น Snapshot
+            // ข้อมูลเมนูอาหาร
             $table->string('food_name');
-
-            // ปริมาณอาหาร
             $table->decimal('portion', 10, 2)->nullable();
-
-            // เช่น ทัพพี, ฟอง, ช้อนโต๊ะ, จาน
             $table->string('unit', 50)->nullable();
 
-            // ใช้เป็นหน่วยกลางในการคำนวณ
+            // น้ำหนักอาหารเป็นกรัม
             $table->decimal('weight_g', 10, 2)->nullable();
 
-            // Nutrition ของรายการอาหาร
+            // ส่วนประกอบของเมนู (JSON)
+            $table->json('ingredients')->nullable();
+
+            // สารอาหารรายเมนู
             $table->decimal('calorie', 10, 2)->default(0);
             $table->decimal('carbohydrate', 10, 2)->default(0);
             $table->decimal('protein', 10, 2)->default(0);
@@ -55,44 +44,21 @@ return new class extends Migration
             $table->decimal('sugar', 10, 2)->default(0);
             $table->decimal('sodium', 10, 2)->default(0);
 
-            /*
-             * Confidence จาก AI เช่น 85.50
-             * NULL ได้ กรณีคนเพิ่มรายการเอง
-             */
+            // ความมั่นใจของ AI รายเมนู (ถ้ามี)
             $table->decimal('confidence_score', 5, 2)->nullable();
 
-            /*
-             * ใครสร้างข้อมูลครั้งแรก
-             * ai
-             * patient
-             * nutritionist
-             * doctor
-             * system
-             */
-            $table->string('created_source', 30);
-
-            /*
-             * แหล่งที่มาของการแก้ไขล่าสุด
-             */
+            // แหล่งที่มาของข้อมูล
+            $table->string('created_source', 30)->default('ai');
             $table->string('last_updated_source', 30)->nullable();
 
-            /*
-             * created_by / updated_by เป็น NULL ได้
-             * เพราะ AI/System ไม่มี users.id
-             */
-            $table->string('created_by', 50)->nullable();
-            $table->string('updated_by', 50)->nullable();
+            // ผู้สร้างและผู้แก้ไขล่าสุด
+            $table->string('created_by', 100)->nullable();
+            $table->string('updated_by', 100)->nullable();
 
             $table->timestamps();
-
-            /*
-             * ไม่ลบข้อมูลจริง
-             * เพื่อรักษาประวัติ
-             */
             $table->softDeletes();
 
             $table->index('meal_transaction_id');
-            $table->index('created_source');
         });
         
     }
