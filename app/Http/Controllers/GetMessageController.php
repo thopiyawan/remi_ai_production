@@ -4523,61 +4523,61 @@ if(!is_null($events)){
           return $result;
     }
 
-//     private function getDialogflowAccessToken(): string
-// {
-//     $keyPath = storage_path('app/dialogflow/dialogflow-key.json');
+      private function getDialogflowAccessToken(): string
+  {
+      $keyPath = storage_path('app/dialogflow/dialogflow-key.json');
 
-//     $key = json_decode(file_get_contents($keyPath), true);
+      $key = json_decode(file_get_contents($keyPath), true);
 
-//     if (!$key || !isset($key['private_key'])) {
-//         throw new \Exception('Invalid Dialogflow key file');
-//     }
+      if (!$key || !isset($key['private_key'])) {
+          throw new \Exception('Invalid Dialogflow key file');
+      }
 
-//     $jwt = $this->createJwt($key);
+      $jwt = $this->createJwt($key);
 
-//     $response = Http::asForm()->post($key['token_uri'], [
-//         'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-//         'assertion'  => $jwt,
-//     ]);
+      $response = Http::asForm()->post($key['token_uri'], [
+          'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          'assertion'  => $jwt,
+      ]);
 
-//     // 🔥 สำคัญ: ดู error จริงจาก Google
-//     if (!$response->ok()) {
-//         \Log::error('Dialogflow token error', [
-//             'status' => $response->status(),
-//             'body'   => $response->body(),
-//         ]);
+      // 🔥 สำคัญ: ดู error จริงจาก Google
+      if (!$response->ok()) {
+          \Log::error('Dialogflow token error', [
+              'status' => $response->status(),
+              'body'   => $response->body(),
+          ]);
 
-//         // ชั่วคราว debug
-//         dd($response->status(), $response->body());
-//     }
+          // ชั่วคราว debug
+          dd($response->status(), $response->body());
+      }
 
-//     $token = $response->json('access_token');
+      $token = $response->json('access_token');
 
-//     if (!$token) {
-//         throw new \Exception('Access token is null');
-//     }
+      if (!$token) {
+          throw new \Exception('Access token is null');
+      }
 
-//     return $token;
-// }
+      return $token;
+  }
 
-// private function createJwt(array $key): string
-// {
-//     $now = time();
+private function createJwt(array $key): string
+{
+    $now = time();
 
-//     $payload = [
-//         'iss'   => $key['client_email'],
-//         'scope' => 'https://www.googleapis.com/auth/dialogflow',
-//         'aud'   => $key['token_uri'], // ต้องเป็น oauth2.googleapis.com/token
-//         'iat'   => $now,
-//         'exp'   => $now + 3600,
-//     ];
+    $payload = [
+        'iss'   => $key['client_email'],
+        'scope' => 'https://www.googleapis.com/auth/dialogflow',
+        'aud'   => $key['token_uri'], // ต้องเป็น oauth2.googleapis.com/token
+        'iat'   => $now,
+        'exp'   => $now + 3600,
+    ];
 
-//         return \Firebase\JWT\JWT::encode(
-//         $payload,
-//         $key['private_key'],
-//         'RS256'
-//     );
-// }
+        return \Firebase\JWT\JWT::encode(
+        $payload,
+        $key['private_key'],
+        'RS256'
+    );
+}
 
 // private function detectIntent(string $text, string $sessionId)
 // {
