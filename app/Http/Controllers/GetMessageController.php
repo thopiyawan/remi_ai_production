@@ -4523,83 +4523,265 @@ if(!is_null($events)){
           return $result;
     }
 
-    private function getDialogflowAccessToken(): string
-{
-    $keyPath = storage_path('app/dialogflow/dialogflow-key.json');
+//     private function getDialogflowAccessToken(): string
+// {
+//     $keyPath = storage_path('app/dialogflow/dialogflow-key.json');
 
-    $key = json_decode(file_get_contents($keyPath), true);
+//     $key = json_decode(file_get_contents($keyPath), true);
 
-    if (!$key || !isset($key['private_key'])) {
-        throw new \Exception('Invalid Dialogflow key file');
-    }
+//     if (!$key || !isset($key['private_key'])) {
+//         throw new \Exception('Invalid Dialogflow key file');
+//     }
 
-    $jwt = $this->createJwt($key);
+//     $jwt = $this->createJwt($key);
 
-    $response = Http::asForm()->post($key['token_uri'], [
-        'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-        'assertion'  => $jwt,
-    ]);
+//     $response = Http::asForm()->post($key['token_uri'], [
+//         'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+//         'assertion'  => $jwt,
+//     ]);
 
-    // 🔥 สำคัญ: ดู error จริงจาก Google
-    if (!$response->ok()) {
-        \Log::error('Dialogflow token error', [
-            'status' => $response->status(),
-            'body'   => $response->body(),
-        ]);
+//     // 🔥 สำคัญ: ดู error จริงจาก Google
+//     if (!$response->ok()) {
+//         \Log::error('Dialogflow token error', [
+//             'status' => $response->status(),
+//             'body'   => $response->body(),
+//         ]);
 
-        // ชั่วคราว debug
-        dd($response->status(), $response->body());
-    }
+//         // ชั่วคราว debug
+//         dd($response->status(), $response->body());
+//     }
 
-    $token = $response->json('access_token');
+//     $token = $response->json('access_token');
 
-    if (!$token) {
-        throw new \Exception('Access token is null');
-    }
+//     if (!$token) {
+//         throw new \Exception('Access token is null');
+//     }
 
-    return $token;
-}
+//     return $token;
+// }
 
-private function createJwt(array $key): string
-{
-    $now = time();
+// private function createJwt(array $key): string
+// {
+//     $now = time();
 
-    $payload = [
-        'iss'   => $key['client_email'],
-        'scope' => 'https://www.googleapis.com/auth/dialogflow',
-        'aud'   => $key['token_uri'], // ต้องเป็น oauth2.googleapis.com/token
-        'iat'   => $now,
-        'exp'   => $now + 3600,
-    ];
+//     $payload = [
+//         'iss'   => $key['client_email'],
+//         'scope' => 'https://www.googleapis.com/auth/dialogflow',
+//         'aud'   => $key['token_uri'], // ต้องเป็น oauth2.googleapis.com/token
+//         'iat'   => $now,
+//         'exp'   => $now + 3600,
+//     ];
 
-        return \Firebase\JWT\JWT::encode(
-        $payload,
-        $key['private_key'],
-        'RS256'
-    );
-}
+//         return \Firebase\JWT\JWT::encode(
+//         $payload,
+//         $key['private_key'],
+//         'RS256'
+//     );
+// }
 
-private function detectIntent(string $text, string $sessionId)
-{
+// private function detectIntent(string $text, string $sessionId)
+// {
 
      
-    $accessToken = $this->getDialogflowAccessToken();
+//     $accessToken = $this->getDialogflowAccessToken();
 
-    $projectId = config('dialogflow.project_id');
+//     $projectId = config('dialogflow.project_id');
 
-    $url = "https://dialogflow.googleapis.com/v2/projects/{$projectId}/agent/sessions/{$sessionId}:detectIntent";
+//     $url = "https://dialogflow.googleapis.com/v2/projects/{$projectId}/agent/sessions/{$sessionId}:detectIntent";
 
-    $response = Http::withToken($accessToken)->post($url, [
-        'queryInput' => [
-            'text' => [
-                'text' => $text,
-                'languageCode' => 'th',
-            ],
-        ],
-    ]);
+//     $response = Http::withToken($accessToken)->post($url, [
+//         'queryInput' => [
+//             'text' => [
+//                 'text' => $text,
+//                 'languageCode' => 'th',
+//             ],
+//         ],
+//     ]);
 
-    return $response->json();
-}
+//     return $response->json();
+// }
+
+// private function analyzeImageWithGemini($imageBinary)
+// {
+//     try {
+//         $projectId = config('services.google_cloud.project_id');
+//         $location = 'us-central1';
+//         $modelId = 'gemini-2.5-flash';
+
+//         $credentials = new ServiceAccountCredentials(
+//             'https://www.googleapis.com/auth/cloud-platform',
+//             storage_path('app/google-auth.json')
+//         );
+//         $accessToken = $credentials->fetchAuthToken()['access_token'];
+
+//         $url = "https://{$location}-aiplatform.googleapis.com/v1/projects/{$projectId}/locations/{$location}/publishers/google/models/{$modelId}:generateContent";
+
+//         $nutritionProperties = [
+//             'calories' => ['type' => 'NUMBER'],
+//             'carb' => ['type' => 'NUMBER'],
+//             'protein' => ['type' => 'NUMBER'],
+//             'fat' => ['type' => 'NUMBER'],
+//             'fiber' => ['type' => 'NUMBER'],
+//             'sugar' => ['type' => 'NUMBER'],
+//             'sodium' => ['type' => 'NUMBER'],
+//         ];
+
+//         $payload = [
+//             'contents' => [
+//                 [
+//                     'role' => 'user',
+//                     'parts' => [
+//                         [
+//                             'text' => 'วิเคราะห์ภาพอาหารสำหรับหญิงตั้งครรภ์ ประเมินประเภทอาหาร ปริมาณโดยประมาณ ความเสี่ยงน้ำตาลขึ้นเร็ว และคำแนะนำในการกิน ตอบกลับเป็น JSON เท่านั้น'
+//                         ],
+//                         [
+//                             'inline_data' => [
+//                                 'mime_type' => 'image/jpeg',
+//                                 'data' => base64_encode($imageBinary)
+//                             ]
+//                         ]
+//                     ]
+//                 ]
+//             ],
+//             'systemInstruction' => [
+//                 'parts' => [
+//                     [
+//                         'text' => 'คุณคือนักโภชนาการสำหรับหญิงตั้งครรภ์ วิเคราะห์ภาพอาหารเป็นภาษาไทย สั้นกระชับ เข้าใจง่าย ใช้หน่วยทัพพี ช้อนโต๊ะ ชิ้น หรือกรัมที่คนทั่วไปเข้าใจง่าย และสรุปข้อความให้กระชับไม่ยืดเยื้อ'
+//                     ]
+//                 ]
+//             ],
+//             'generationConfig' => [
+//                 'responseMimeType' => 'application/json',
+//                 'temperature' => 0.2,
+//                 'maxOutputTokens' => 8192,
+//                 // ลดโควตา thinking สำหรับ gemini-2.5-flash เพื่อเหลือ token ให้ JSON เพียงพอ
+//                 'thinkingConfig' => [
+//                     'thinkingBudget' => 512,
+//                 ],
+//                 'responseSchema' => [
+//                     'type' => 'OBJECT',
+//                     'required' => [
+//                         'meal_type',
+//                         'full_foodname',
+//                         'meal_risk_level',
+//                         'foods',
+//                         'nutrition',
+//                         'analysis',
+//                         'confidence',
+//                         'recommendations'
+//                     ],
+//                     'properties' => [
+//                         'meal_type' => [
+//                             'type' => 'STRING',
+//                             'enum' => ['breakfast', 'lunch', 'dinner', 'snack', 'unknown']
+//                         ],
+//                         'full_foodname' => ['type' => 'STRING'],
+//                         'meal_risk_level' => [
+//                             'type' => 'STRING',
+//                             'enum' => ['ควรระวัง', 'พอใช้', 'ดี', 'ดีเยี่ยม']
+//                         ],
+//                         'foods' => [
+//                             'type' => 'ARRAY',
+//                             'items' => [
+//                                 'type' => 'OBJECT',
+//                                 'required' => ['name', 'portion', 'unit', 'portion_estimation', 'ingredients', 'nutrition', 'confidence'],
+//                                 'properties' => [
+//                                     'name' => ['type' => 'STRING'],
+//                                     'portion' => ['type' => 'NUMBER'],
+//                                     'unit' => ['type' => 'STRING'],
+//                                     'portion_estimation' => ['type' => 'NUMBER'],
+//                                     'ingredients' => [
+//                                         'type' => 'ARRAY',
+//                                         'items' => [
+//                                             'type' => 'OBJECT',
+//                                             'required' => ['name', 'portion', 'unit'],
+//                                             'properties' => [
+//                                                 'name' => ['type' => 'STRING'],
+//                                                 'portion' => ['type' => 'NUMBER'],
+//                                                 'unit' => ['type' => 'STRING'],
+//                                             ]
+//                                         ]
+//                                     ],
+//                                     'nutrition' => [
+//                                         'type' => 'OBJECT',
+//                                         'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'sugar', 'sodium'],
+//                                         'properties' => $nutritionProperties
+//                                     ],
+//                                     'confidence' => ['type' => 'NUMBER'],
+//                                 ]
+//                             ]
+//                         ],
+//                         'nutrition' => [
+//                             'type' => 'OBJECT',
+//                             'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'sugar', 'sodium', 'portion_estimation'],
+//                             'properties' => array_merge($nutritionProperties, [
+//                                 'portion_estimation' => ['type' => 'NUMBER'],
+//                             ])
+//                         ],
+//                         'analysis' => [
+//                             'type' => 'OBJECT',
+//                             'required' => ['gl_level', 'risk_level', 'message'],
+//                             'properties' => [
+//                                 'gl_level' => [
+//                                     'type' => 'STRING',
+//                                     'enum' => ['low', 'medium', 'high']
+//                                 ],
+//                                 'risk_level' => [
+//                                     'type' => 'STRING',
+//                                     'enum' => ['low', 'medium', 'high']
+//                                 ],
+//                                 'message' => ['type' => 'STRING'],
+//                             ]
+//                         ],
+//                         'confidence' => ['type' => 'NUMBER'],
+//                         'recommendations' => [
+//                             'type' => 'ARRAY',
+//                             'items' => ['type' => 'STRING']
+//                         ],
+//                     ]
+//                 ]
+//             ],
+//         ];
+
+//         $response = Http::withToken($accessToken)
+//             ->timeout(90)
+//             ->connectTimeout(20)
+//             ->post($url, $payload);
+
+//         if ($response->successful()) {
+//             $data = $response->json();
+//             $candidate = $data['candidates'][0] ?? [];
+//             $finishReason = $candidate['finishReason'] ?? 'UNKNOWN';
+
+//             if (isset($candidate['content']['parts'][0]['text'])) {
+//                 $resultText = $candidate['content']['parts'][0]['text'];
+//                 $resultJson = json_decode($resultText, true);
+
+//                 if (json_last_error() !== JSON_ERROR_NONE) {
+//                     \Log::error("Gemini JSON Parse Error", [
+//                         'finishReason' => $finishReason,
+//                         'json_error' => json_last_error_msg(),
+//                         'raw_text' => $resultText,
+//                     ]);
+//                     return "ขออภัย ระบบประมวลผลข้อมูลผิดพลาด";
+//                 }
+
+//                 return $this->formatLineResponse($resultJson);
+//                 //return $this->buildFlexMessage($resultJson);
+//             }
+
+//             \Log::warning("Gemini missing text part", [
+//                 'finishReason' => $finishReason,
+//                 'response' => $data,
+//             ]);
+//         }
+
+//         throw new \Exception('Vertex AI Response Error: ' . $response->body());
+//     } catch (\Exception $e) {
+//         \Log::error('Gemini Vertex Error: ' . $e->getMessage());
+//         return "ขออภัย ระบบวิเคราะห์ภาพขัดข้อง";
+//     }
+// }
 
 private function analyzeImageWithGemini($imageBinary)
 {
@@ -4616,28 +4798,18 @@ private function analyzeImageWithGemini($imageBinary)
 
         $url = "https://{$location}-aiplatform.googleapis.com/v1/projects/{$projectId}/locations/{$location}/publishers/google/models/{$modelId}:generateContent";
 
-        $nutritionProperties = [
-            'calories' => ['type' => 'NUMBER'],
-            'carb' => ['type' => 'NUMBER'],
-            'protein' => ['type' => 'NUMBER'],
-            'fat' => ['type' => 'NUMBER'],
-            'fiber' => ['type' => 'NUMBER'],
-            'sugar' => ['type' => 'NUMBER'],
-            'sodium' => ['type' => 'NUMBER'],
-        ];
-
         $payload = [
             'contents' => [
                 [
                     'role' => 'user',
                     'parts' => [
                         [
-                            'text' => 'วิเคราะห์ภาพอาหารสำหรับหญิงตั้งครรภ์ ประเมินประเภทอาหาร ปริมาณโดยประมาณ ความเสี่ยงน้ำตาลขึ้นเร็ว และคำแนะนำในการกิน ตอบกลับเป็น JSON เท่านั้น'
+                            'text' => 'วิเคราะห์ภาพอาหารสำหรับหญิงตั้งครรภ์ โดยประเมินประเภทอาหาร ปริมาณโดยประมาณ ความเสี่ยงน้ำตาลขึ้นเร็ว และคำแนะนำในการกิน ตอบกลับเป็น JSON ตาม schema เท่านั้น'
                         ],
                         [
                             'inline_data' => [
                                 'mime_type' => 'image/jpeg',
-                                'data' => base64_encode($imageBinary)
+                                'data' => base64_encode($imageBinary),
                             ]
                         ]
                     ]
@@ -4646,20 +4818,80 @@ private function analyzeImageWithGemini($imageBinary)
             'systemInstruction' => [
                 'parts' => [
                     [
-                        'text' => 'คุณคือนักโภชนาการสำหรับหญิงตั้งครรภ์ วิเคราะห์ภาพอาหารเป็นภาษาไทย สั้นกระชับ เข้าใจง่าย ใช้หน่วยทัพพี ช้อนโต๊ะ ชิ้น หรือกรัมที่คนทั่วไปเข้าใจง่าย และสรุปข้อความให้กระชับไม่ยืดเยื้อ'
+                        'text' => 'คุณคือนักโภชนาการสำหรับหญิงตั้งครรภ์ วิเคราะห์ภาพอาหารและประเมินอาหาร ปริมาณ สารอาหารรวม และความเสี่ยงน้ำตาล เป็นภาษาไทย ใช้หน่วยที่เข้าใจง่าย เช่น ทัพพี ช้อนโต๊ะ ชิ้น สำหรับส่วนประกอบ และกรัม (g) สำหรับ portion_estimation ข้อความใน analysis และ recommendations ให้สั้นกระชับ ไม่ยาวเกิน 500 ตัวอักษร'
                     ]
                 ]
             ],
             'generationConfig' => [
-                'responseMimeType' => 'application/json',
                 'temperature' => 0.2,
                 'maxOutputTokens' => 8192,
-                // ลดโควตา thinking สำหรับ gemini-2.5-flash เพื่อเหลือ token ให้ JSON เพียงพอ
                 'thinkingConfig' => [
-                    'thinkingBudget' => 512,
+                    'thinkingBudget' => 0,
                 ],
+                'responseMimeType' => 'application/json',
                 'responseSchema' => [
                     'type' => 'OBJECT',
+                    'properties' => [
+                        'meal_type' => ['type' => 'STRING'],
+                        'full_foodname' => ['type' => 'STRING'],
+                        'meal_risk_level' => [
+                            'type' => 'STRING',
+                            'enum' => ['ควรระวัง', 'พอใช้', 'ดี', 'ดีเยี่ยม'],
+                        ],
+                        'foods' => [
+                            'type' => 'ARRAY',
+                            'items' => [
+                                'type' => 'OBJECT',
+                                'properties' => [
+                                    'name' => ['type' => 'STRING'],
+                                    'ingredients' => [
+                                        'type' => 'ARRAY',
+                                        'items' => [
+                                            'type' => 'OBJECT',
+                                            'properties' => [
+                                                'name' => ['type' => 'STRING'],
+                                                'portion' => ['type' => 'NUMBER'],
+                                                'unit' => ['type' => 'STRING'],
+                                            ],
+                                            'required' => ['name', 'portion', 'unit'],
+                                        ],
+                                    ],
+                                ],
+                                'required' => ['name', 'ingredients'],
+                            ],
+                        ],
+                        'nutrition' => [
+                            'type' => 'OBJECT',
+                            'properties' => [
+                                'calories' => ['type' => 'NUMBER'],
+                                'carb' => ['type' => 'NUMBER'],
+                                'protein' => ['type' => 'NUMBER'],
+                                'fat' => ['type' => 'NUMBER'],
+                                'fiber' => ['type' => 'NUMBER'],
+                                'portion_estimation' => ['type' => 'NUMBER'],
+                            ],
+                            'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'portion_estimation'],
+                        ],
+                        'analysis' => [
+                            'type' => 'OBJECT',
+                            'properties' => [
+                                'gl_level' => [
+                                    'type' => 'STRING',
+                                    'enum' => ['low', 'medium', 'high'],
+                                ],
+                                'risk_level' => [
+                                    'type' => 'STRING',
+                                    'enum' => ['low', 'medium', 'high'],
+                                ],
+                                'message' => ['type' => 'STRING'],
+                            ],
+                            'required' => ['gl_level', 'risk_level', 'message'],
+                        ],
+                        'recommendations' => [
+                            'type' => 'ARRAY',
+                            'items' => ['type' => 'STRING'],
+                        ],
+                    ],
                     'required' => [
                         'meal_type',
                         'full_foodname',
@@ -4667,121 +4899,55 @@ private function analyzeImageWithGemini($imageBinary)
                         'foods',
                         'nutrition',
                         'analysis',
-                        'confidence',
-                        'recommendations'
+                        'recommendations',
                     ],
-                    'properties' => [
-                        'meal_type' => [
-                            'type' => 'STRING',
-                            'enum' => ['breakfast', 'lunch', 'dinner', 'snack', 'unknown']
-                        ],
-                        'full_foodname' => ['type' => 'STRING'],
-                        'meal_risk_level' => [
-                            'type' => 'STRING',
-                            'enum' => ['ควรระวัง', 'พอใช้', 'ดี', 'ดีเยี่ยม']
-                        ],
-                        'foods' => [
-                            'type' => 'ARRAY',
-                            'items' => [
-                                'type' => 'OBJECT',
-                                'required' => ['name', 'portion', 'unit', 'portion_estimation', 'ingredients', 'nutrition', 'confidence'],
-                                'properties' => [
-                                    'name' => ['type' => 'STRING'],
-                                    'portion' => ['type' => 'NUMBER'],
-                                    'unit' => ['type' => 'STRING'],
-                                    'portion_estimation' => ['type' => 'NUMBER'],
-                                    'ingredients' => [
-                                        'type' => 'ARRAY',
-                                        'items' => [
-                                            'type' => 'OBJECT',
-                                            'required' => ['name', 'portion', 'unit'],
-                                            'properties' => [
-                                                'name' => ['type' => 'STRING'],
-                                                'portion' => ['type' => 'NUMBER'],
-                                                'unit' => ['type' => 'STRING'],
-                                            ]
-                                        ]
-                                    ],
-                                    'nutrition' => [
-                                        'type' => 'OBJECT',
-                                        'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'sugar', 'sodium'],
-                                        'properties' => $nutritionProperties
-                                    ],
-                                    'confidence' => ['type' => 'NUMBER'],
-                                ]
-                            ]
-                        ],
-                        'nutrition' => [
-                            'type' => 'OBJECT',
-                            'required' => ['calories', 'carb', 'protein', 'fat', 'fiber', 'sugar', 'sodium', 'portion_estimation'],
-                            'properties' => array_merge($nutritionProperties, [
-                                'portion_estimation' => ['type' => 'NUMBER'],
-                            ])
-                        ],
-                        'analysis' => [
-                            'type' => 'OBJECT',
-                            'required' => ['gl_level', 'risk_level', 'message'],
-                            'properties' => [
-                                'gl_level' => [
-                                    'type' => 'STRING',
-                                    'enum' => ['low', 'medium', 'high']
-                                ],
-                                'risk_level' => [
-                                    'type' => 'STRING',
-                                    'enum' => ['low', 'medium', 'high']
-                                ],
-                                'message' => ['type' => 'STRING'],
-                            ]
-                        ],
-                        'confidence' => ['type' => 'NUMBER'],
-                        'recommendations' => [
-                            'type' => 'ARRAY',
-                            'items' => ['type' => 'STRING']
-                        ],
-                    ]
-                ]
+                ],
             ],
         ];
 
         $response = Http::withToken($accessToken)
             ->timeout(90)
-            ->connectTimeout(20)
             ->post($url, $payload);
 
         if ($response->successful()) {
             $data = $response->json();
-            $candidate = $data['candidates'][0] ?? [];
-            $finishReason = $candidate['finishReason'] ?? 'UNKNOWN';
+            $candidate = $data['candidates'][0] ?? null;
+            $finishReason = $candidate['finishReason'] ?? null;
 
-            if (isset($candidate['content']['parts'][0]['text'])) {
-                $resultText = $candidate['content']['parts'][0]['text'];
+            if ($finishReason === 'MAX_TOKENS') {
+                \Log::warning('Gemini output hit MAX_TOKENS', [
+                    'finishReason' => $finishReason,
+                    'usageMetadata' => $data['usageMetadata'] ?? null,
+                    'candidate' => $candidate,
+                ]);
+            }
+
+            $resultText = $candidate['content']['parts'][0]['text'] ?? null;
+
+            if ($resultText) {
                 $resultJson = json_decode($resultText, true);
 
                 if (json_last_error() !== JSON_ERROR_NONE) {
-                    \Log::error("Gemini JSON Parse Error", [
+                    \Log::error('Gemini JSON Parse Error', [
                         'finishReason' => $finishReason,
-                        'json_error' => json_last_error_msg(),
+                        'usageMetadata' => $data['usageMetadata'] ?? null,
                         'raw_text' => $resultText,
                     ]);
-                    return "ขออภัย ระบบประมวลผลข้อมูลผิดพลาด";
+                    return 'ขออภัย ระบบประมวลผลข้อมูลผิดพลาด';
                 }
 
-                return $this->formatLineResponse($resultJson);
-                //return $this->buildFlexMessage($resultJson);
+                //return $this->formatLineResponse($resultJson);
+                return $this->buildFlexMessage($resultJson);
             }
-
-            \Log::warning("Gemini missing text part", [
-                'finishReason' => $finishReason,
-                'response' => $data,
-            ]);
         }
 
         throw new \Exception('Vertex AI Response Error: ' . $response->body());
     } catch (\Exception $e) {
         \Log::error('Gemini Vertex Error: ' . $e->getMessage());
-        return "ขออภัย ระบบวิเคราะห์ภาพขัดข้อง";
+        return 'ขออภัย ระบบวิเคราะห์ภาพขัดข้อง';
     }
 }
+
 
 private function formatLineResponse($data)
 {
