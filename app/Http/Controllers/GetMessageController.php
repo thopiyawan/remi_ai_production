@@ -4914,12 +4914,15 @@ private function analyzeImageWithGemini($imageBinary)
             $candidate = $data['candidates'][0] ?? null;
             $finishReason = $candidate['finishReason'] ?? null;
 
-            if ($finishReason === 'MAX_TOKENS') {
+           if ($finishReason === 'MAX_TOKENS') {
+                $text = $candidate['content']['parts'][0]['text'] ?? '';
+
                 \Log::warning('Gemini output hit MAX_TOKENS', [
-                    'finishReason' => $finishReason,
+                    'finishReason'  => $finishReason,
                     'usageMetadata' => $data['usageMetadata'] ?? null,
-                    'candidate' => $candidate,
-                ]);
+                    'text_length'   => mb_strlen($text, 'UTF-8'),
+                    'text_tail'     => mb_substr($text, -300, null, 'UTF-8'),
+                ], JSON_UNESCAPED_UNICODE); // หมายเหตุ: \Log::warning รับแค่ ($message, array $context) ให้ตั้ง JSON_UNESCAPED_UNICODE ที่ Formatter/Channel แทน
             }
 
             $resultText = $candidate['content']['parts'][0]['text'] ?? null;
