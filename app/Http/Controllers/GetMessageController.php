@@ -4967,7 +4967,13 @@ private function analyzeImageWithGemini($imageBinary)
             }
 
             return $this->buildFlexMessage($resultJson);
-       }
+        }
+
+        throw new \Exception('Vertex AI Response Error: ' . $response->body());
+    } catch (\Exception $e) {
+        \Log::error('Gemini Vertex Error: ' . $e->getMessage());
+        return 'ขออภัย ระบบวิเคราะห์ภาพขัดข้อง';
+    }
 }
 
 
