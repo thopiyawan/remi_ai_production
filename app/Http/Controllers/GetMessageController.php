@@ -4909,46 +4909,65 @@ private function analyzeImageWithGemini($imageBinary)
             ->timeout(90)
             ->post($url, $payload);
 
-        if ($response->successful()) {
+       if ($response->successful()) {
             $data = $response->json();
-            $candidate = $data['candidates'][0] ?? null;
+
+            $candidate = $data['candidates'][0] ?? [];
             $finishReason = $candidate['finishReason'] ?? null;
+            $parts = $candidate['content']['parts'] ?? [];
 
-           if ($finishReason === 'MAX_TOKENS') {
-                $text = $candidate['content']['parts'][0]['text'] ?? '';
+            // รวมข้อความจากทุก text part
+            $resultText = '';
 
-                \Log::warning('Gemini output hit MAX_TOKENS', [
-                    'finishReason'  => $finishReason,
-                    'usageMetadata' => $data['usageMetadata'] ?? null,
-                    'text_length'   => mb_strlen($text, 'UTF-8'),
-                    'text_tail'     => mb_substr($text, -300, null, 'UTF-8'),
-                ], JSON_UNESCAPED_UNICODE); // หมายเหตุ: \Log::warning รับแค่ ($message, array $context) ให้ตั้ง JSON_UNESCAPED_UNICODE ที่ Formatter/Channel แทน
-            }
-
-            $resultText = $candidate['content']['parts'][0]['text'] ?? null;
-
-            if ($resultText) {
-                $resultJson = json_decode($resultText, true);
-
-                if (json_last_error() !== JSON_ERROR_NONE) {
-                    \Log::error('Gemini JSON Parse Error', [
-                        'finishReason' => $finishReason,
-                        'usageMetadata' => $data['usageMetadata'] ?? null,
-                        'raw_text' => $resultText,
-                    ]);
-                    return 'ขออภัย ระบบประมวลผลข้อมูลผิดพลาด';
+            foreach ($parts as $part) {
+                if (isset($part['text'])) {
+                    $resultText .= $part['text'];
                 }
-
-                //return $this->formatLineResponse($resultJson);
-                return $this->buildFlexMessage($resultJson);
             }
-        }
 
-        throw new \Exception('Vertex AI Response Error: ' . $response->body());
-    } catch (\Exception $e) {
-        \Log::error('Gemini Vertex Error: ' . $e->getMessage());
-        return 'ขออภัย ระบบวิเคราะห์ภาพขัดข้อง';
-    }
+            // เก็บเฉพาะข้อมูลสรุป ไม่เก็บ JSON ทั้งก้อน
+            $logContext = [
+                'finish_reason' => $finishReason,
+                'text_length' => mb_strlen($resultText, 'UTF-8'),
+                'prompt_tokens' => data_get($data, 'usageMetadata.promptTokenCount'),
+                'output_tokens' => data_get($data, 'usageMetadata.candidatesTokenCount'),
+            ];
+
+            // ตรวจกรณี Gemini สร้างคำตอบไม่ครบ
+            if ($finishReason === 'MAX_TOKENS') {
+                \Log::warning('Gemini output reached MAX_TOKENS', $logContext);
+
+                return 'ขออภัย ระบบสร้างผลวิเคราะห์ไม่สมบูรณ์ กรุณาลองใหม่';
+            }
+
+            if ($resultText === '') {
+                \Log::error('Gemini returned empty response', $logContext);
+
+                return 'ขออภัย ระบบไม่ได้รับผลวิเคราะห์';
+            }
+
+            // แปลง JSON
+            $resultJson = json_decode($resultText, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+
+                $logContext['json_error'] = json_last_error_msg();
+
+                // เก็บเฉพาะข้อความตัวอย่างช่วงท้าย ไม่เก็บ JSON ทั้งหมด
+                $logContext['text_tail'] = mb_substr(
+                    $resultText,
+                    -300,
+                    300,
+                    'UTF-8'
+                );
+
+                \Log::error('Gemini JSON Parse Error', $logContext);
+
+                return 'ขออภัย ระบบประมวลผลข้อมูลผิดพลาด';
+            }
+
+            return $this->buildFlexMessage($resultJson);
+       }
 }
 
 
