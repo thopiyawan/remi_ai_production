@@ -4845,18 +4845,46 @@ private function analyzeImageWithGemini($imageBinary)
                                 'properties' => [
                                     'name' => ['type' => 'STRING'],
                                     'ingredients' => [
-                                        'type' => 'ARRAY',
-                                        'items' => [
-                                            'type' => 'OBJECT',
-                                            'properties' => [
-                                                'name' => ['type' => 'STRING'],
-                                                'portion' => ['type' => 'NUMBER'],
-                                                'unit' => ['type' => 'STRING'],
-                                            ],
-                                            'required' => ['name', 'portion', 'unit'],
-                                        ],
-                                    ],
-                                ],
+                                          'type' => 'ARRAY',
+                                          'items' => [
+                                              'type' => 'OBJECT',
+                                              'properties' => [
+                                                  'name' => ['type' => 'STRING'],
+                                                  'portion' => ['type' => 'NUMBER'],
+                                                  'unit' => ['type' => 'STRING'],
+
+                                                  'portion_estimation' => [
+                                                      'type' => 'NUMBER',
+                                                  ],
+
+                                                  'nutrition' => [
+                                                      'type' => 'OBJECT',
+                                                      'properties' => [
+                                                          'calories' => ['type' => 'NUMBER'],
+                                                          'carb' => ['type' => 'NUMBER'],
+                                                          'protein' => ['type' => 'NUMBER'],
+                                                          'fat' => ['type' => 'NUMBER'],
+                                                          'fiber' => ['type' => 'NUMBER'],
+                                                      ],
+                                                      'required' => [
+                                                          'calories',
+                                                          'carb',
+                                                          'protein',
+                                                          'fat',
+                                                          'fiber',
+                                                      ],
+                                                  ],
+                                              ],
+                                              'required' => [
+                                                  'name',
+                                                  'portion',
+                                                  'unit',
+                                                  'portion_estimation',
+                                                  'nutrition',
+                                              ],
+                                          ],
+                                      ],
+                                                                      ],
                                 'required' => ['name', 'ingredients'],
                             ],
                         ],
